@@ -1,0 +1,10 @@
+{
+  "files": [
+    ".dockerignore",
+    ".env.example",
+    ".gitignore",
+    "docker-compose.yml",
+    "docker/Caddyfile",
+    "docker/caddy-ask.mjs"
+  ]
+}

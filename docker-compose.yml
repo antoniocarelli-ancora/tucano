@@ -1,0 +1,52 @@
+# Public HTTPS for one Tucano on a droplet. Copy .env.example to .env, then:
+#   docker compose up -d --build
+#   docker compose exec tucano node out/main/server.js link
+# Port 7337 stays on the compose network. The droplet's firewall opens 80 and 443 only.
+
+services:
+  tucano:
+    build: .
+    image: tucano
+    restart: unless-stopped
+    environment:
+      TUCANO_URL: https://${TUCANO_DOMAIN}
+      TUCANO_TRUST_PROXY: "1"
+    volumes:
+      - tucano:/home/tucano
+
+  caddy-ask:
+    image: node:24-bookworm-slim
+    restart: unless-stopped
+    environment:
+      TUCANO_DOMAIN: ${TUCANO_DOMAIN}
+    volumes:
+      - ./docker/caddy-ask.mjs:/ask.mjs:ro
+    command: ["node", "/ask.mjs"]
+    read_only: true
+    tmpfs:
+      - /tmp
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      tucano:
+        condition: service_healthy
+      caddy-ask:
+        condition: service_started
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      TUCANO_DOMAIN: ${TUCANO_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  tucano:
+  caddy_data:
+  caddy_config:

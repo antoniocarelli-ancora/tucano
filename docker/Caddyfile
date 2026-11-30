@@ -1,0 +1,22 @@
+# Certificates are issued on demand, one per name, and only for names caddy-ask
+# accepts: {$TUCANO_DOMAIN} and <port>-{$TUCANO_DOMAIN}. The wildcard DNS record
+# makes those names resolve; it does not by itself make Caddy certify them.
+{
+	admin off
+	email {$ACME_EMAIL}
+	on_demand_tls {
+		ask http://caddy-ask:8080/ask
+	}
+}
+
+https:// {
+	tls {
+		on_demand
+	}
+	# No access log: the first sign-in link carries the token in the query string.
+	# flush_interval -1 keeps /events and /node/link streaming. WebSocket upgrades
+	# (a preview page reloading) pass through on their own.
+	reverse_proxy tucano:7337 {
+		flush_interval -1
+	}
+}
